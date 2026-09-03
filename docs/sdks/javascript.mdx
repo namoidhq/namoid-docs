@@ -4,7 +4,8 @@ description: Use @namoidhq/js for OIDC discovery, PKCE sign-in, popup delivery, 
 ---
 
 `@namoidhq/js` is the framework-neutral NamoID client for browsers and modern
-JavaScript runtimes. This guide requires version 3.2.0 or later.
+JavaScript runtimes. This guide requires version 3.3.0 or later for the
+authentication analytics bridge.
 
 ## Install
 
@@ -70,6 +71,19 @@ const tokens = await namoid.hostedAuth.exchangeCode({
 const identity = await namoid.hostedAuth.userInfo(tokens.access_token);
 sessionStorage.removeItem("namoid_transaction");
 ```
+
+After the application session is established, you may consume the minimized
+authentication outcome once. Your application remains responsible for consent:
+
+```ts
+await namoid.consumeAuthAnalyticsEvent(async (event) => {
+  if (!analyticsConsentGranted()) return;
+  gtag("event", event.name, { method: event.method });
+});
+```
+
+See [Third-party authentication analytics](/analytics/third-party-analytics)
+for GA4, GTM, PostHog, Segment, React, and Next.js patterns.
 
 For browser applications, prefer the [React SDK](/sdks/react) callback helper
 when possible. It also validates the response issuer, signed ID token, nonce,

@@ -1,0 +1,71 @@
+---
+title: Identity Analytics metrics
+description: Definitions, exclusions, privacy boundaries, retention, and historical coverage for NamoID Identity Analytics.
+---
+
+# Identity Analytics metrics
+
+NamoID Identity Analytics measures identity ceremonies, not activity inside
+your product. Do not treat **Authenticated users** as product MAU or
+authentication return activity as product retention.
+
+| Metric | Counting rule |
+| --- | --- |
+| Sign-ups | Customer Identity accounts created. |
+| Verified sign-ups | New accounts that complete required identifier verification. |
+| Successful sign-ins | New application sessions issued. Refreshes do not increment this metric. |
+| Journey success rate | Successful terminal journeys divided by valid journeys started. |
+| Failed attempts | Failed credential or challenge submissions. Retries remain attempts within one journey. |
+| Authenticated users | Exact distinct users with session issuance or refresh in the supported fact window. |
+| Returning authenticated users | Authenticated users who also authenticated in an earlier period. |
+| Authentication time | Journey start to application-session issuance, reported from privacy-safe duration buckets. |
+| MFA adoption | Eligible active users with an enabled MFA method. |
+| Security events | Coarse lockout, replay, clone-detection, and administrative-revocation signals. |
+
+One journey has at most one terminal outcome. Switching from OTP to password,
+passkey, or another enabled method keeps the same journey. Cancellation,
+denial, expiration, and successful application-session issuance are terminal.
+
+## Privacy boundary
+
+The projection accepts only tenant, project, Instance, application, opaque
+journey and internal subject IDs, actor kind, method, provider, outcome, coarse
+reason category, duration, and timestamps. It rejects email, phone, name,
+custom attributes, raw IP address, user agent, redirect URLs, credentials,
+OTPs, tokens, and detailed fraud evidence.
+
+Subject IDs are internal-only and are never returned by the Analytics API.
+Unknown-user and wrong-password failures remain indistinguishable. Small
+breakdown cohorts are suppressed.
+
+## Historical coverage
+
+NamoID conservatively backfills up to 90 days of attributable account creation,
+sign-in, refresh, and revocation audit events. Older or incomplete records are
+not inferred. Records without a reliable application are placed in the
+**Unattributed** application bucket.
+
+Historical audit records cannot reconstruct journeys, failures, or duration.
+The API therefore returns per-metric `complete_since`, projection freshness,
+and a partial-data indicator. Console must not represent an incomplete metric
+as a complete zero.
+
+Median and p95 authentication time are estimates based on the upper boundary
+of retained duration buckets. This keeps the summary available after event
+facts expire without preserving per-journey timing indefinitely.
+
+## Test and Live
+
+Test and Live have different Instance IDs and separate projections. Test data
+never rolls into Live. Live capture and display require explicit rollout
+enablement; selecting a Live Instance never silently falls back to Test.
+
+## Three different data systems
+
+1. **Operational and security audit records** support investigations.
+2. **Identity Analytics** provides privacy-safe customer aggregates.
+3. **Your third-party behavioral analytics** runs under your own configuration,
+   consent policy, and vendor agreement.
+
+NamoID never sends your identity events to its internal PostHog project and
+does not load GA4, GTM, PostHog, or Segment in your application.
