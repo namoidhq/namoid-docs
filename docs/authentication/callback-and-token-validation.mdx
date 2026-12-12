@@ -21,9 +21,11 @@ Create a fresh transaction for every authorization attempt:
 - exact registered callback URI;
 - creation time and short expiry.
 
-Bind the transaction to the same browser session that started it. Do not place
-the PKCE verifier, nonce, or other transaction secrets in the authorization
-URL.
+Bind the transaction to the same browser session that started it. Send
+`state`, `nonce` and the S256 challenge in the authorization request.
+Keep the **verifier** local until token exchange. See
+[OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+and [OAuth security best practices](https://www.rfc-editor.org/rfc/rfc9700.html).
 
 ## Validate the authorization response
 
@@ -31,11 +33,11 @@ At the callback:
 
 1. Reject a response without a matching pending transaction.
 2. Compare `state` using the exact stored value.
-3. Validate the authorization-response issuer when `iss` is returned.
+3. Require `iss` if advertised by discovery and match any returned `iss` to the trusted issuer.
 4. Reject an expired or previously consumed transaction.
 5. Handle an OAuth `error` response before looking for a code.
 6. Exchange the code once using the original callback URI and PKCE verifier.
-7. Delete the transaction whether exchange succeeds or fails.
+7. Ensure the attempt cannot be consumed twice. Clear it on success, denial, expiry or failure.
 
 Authorization codes are single-use. Do not retry the same code after a timeout
 or `invalid_grant`; start a new authorization attempt.

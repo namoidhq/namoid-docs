@@ -7,6 +7,14 @@ Start with the symptom, then verify the active resource context. Most
 integration failures are caused by mixing applications, callback URLs, or Test
 and Live configuration.
 
+## Sign up opens the login screen
+
+Check that the authorization request includes `screen_hint=signup`. Confirm
+that signup is enabled and registration is open to this user. A combined
+screen, waitlist, closed policy or existing hosted session can change what
+appears. [Compare your buttons to the policy](/guides/login-and-signup)
+and retry in a fresh browser session.
+
 ## Collect safe context
 
 Before changing configuration, record:

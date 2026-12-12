@@ -1,0 +1,75 @@
+## Connect both actions to one callback
+
+Create `src/auth.js`. Replace the placeholder Client ID. The browser stores only
+the pending transaction in tab storage. A new attempt replaces it. The verified
+identity and tokens stay in memory. Reloading clears Acme's state, but the
+hosted session can still remember the user.
+
+```js title="src/auth.js"
+import { createNamoIDClient } from "@namoidhq/js";
+import { validateOIDCIdToken } from "@namoidhq/js/server";
+
+const client = createNamoIDClient({ clientId: "YOUR_TEST_CLIENT_ID" });
+const callback = "http://localhost:5173/auth/callback";
+const key = "acme.auth.pending";
+
+export async function start(signup = false) {
+  const { transaction, authorizationUrl } = await client.hostedAuth.start({
+    redirectUri: callback,
+    extraParams: signup ? { screen_hint: "signup" } : undefined,
+  });
+  sessionStorage.setItem(key, JSON.stringify(transaction));
+  location.assign(authorizationUrl);
+}
+
+export async function finish() {
+  const url = new URL(location.href);
+  history.replaceState(null, "", "/");
+  const raw = sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
+  if (!raw) throw new Error("Missing attempt");
+  const tx = JSON.parse(raw);
+  const age = Date.now() - tx.createdAt;
+  const query = url.searchParams;
+  if (url.origin + url.pathname !== callback || tx.redirectUri !== callback ||
+      !Number.isFinite(age) || age < 0 || age > 600000 ||
+      !tx.state || !tx.nonce || !tx.codeVerifier ||
+      query.get("state") !== tx.state ||
+      ["state", "iss", "code", "error"].some(k => query.getAll(k).length > 1)) {
+    throw new Error("Invalid attempt");
+  }
+
+  const discovery = await client.auth.getDiscovery();
+  if ((discovery.authorization_response_iss_parameter_supported || query.has("iss")) &&
+      query.get("iss") !== discovery.issuer) throw new Error("Wrong issuer");
+  const code = query.get("code");
+  if (query.has("error") || !code) throw new Error("Login cancelled or denied");
+
+  const tokens = await client.hostedAuth.exchangeCode({
+    code, redirectUri: callback, codeVerifier: tx.codeVerifier,
+  });
+  const idToken = tokens.id_token;
+  if (!idToken) throw new Error("Missing ID token");
+  const claims = await validateOIDCIdToken({
+    idToken, discovery, clientId: client.clientId, nonce: tx.nonce,
+  });
+  const user = await client.hostedAuth.userInfo(tokens.access_token);
+  if (user.sub !== claims.sub) throw new Error("Identity mismatch");
+
+  return {
+    user,
+    async logout() {
+      const url = await client.hostedAuth.getLogoutUrl({
+        idTokenHint: idToken, postLogoutRedirectUri: "http://localhost:5173/",
+      });
+      location.replace(url);
+    },
+  };
+}
+```
+
+The `/server` export here is the SDK's public signature validator. It uses
+Web Crypto and the issuer's public keys. No secret goes into this bundle.
+Use localhost for this example and HTTPS in production. The ten-minute limit
+is Acme's local cutoff. Start over if the attempt expires or a second login
+replaces it. Serve the app shell at both `/` and `/auth/callback`.

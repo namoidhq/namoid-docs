@@ -1,0 +1,32 @@
+---
+title: Account recovery and logout
+description: Help customers recover access, change devices and end their session.
+---
+
+## A customer forgot their password
+
+Start at **Log in** and use the recovery option on the hosted password screen.
+Ask the customer to follow the latest reset instructions and start a fresh login.
+If the customer uses an external provider, that provider manages its own password.
+
+Keep customer messages generic. For example, “If your account supports password reset,
+check your inbox.” Never ask for a password, recovery link, code or passkey.
+
+## A customer lost a device
+
+Offer an enrolled alternative or a recovery code where available. If no approved
+method works, follow your verified support process. Do not remove MFA solely
+because someone knows the email address. After recovery, help the customer
+review [account sessions](/guides/account-management) and revoke the lost device.
+Acme should also invalidate affected application sessions.
+
+## A customer wants to log out
+
+For **Log out**, clear the Acme session first. A backend can revoke its grant
+and use the discovered logout endpoint to end hosted single sign-on. A social
+provider may still remember the customer. Explain the scope before promising
+logout across devices.
+
+If hosted logout fails, keep Acme signed out and explain that the hosted session
+may remain active. See [session layers and logout](/authentication/sessions-and-logout)
+and [sign-out troubleshooting](/troubleshooting/sign-in).

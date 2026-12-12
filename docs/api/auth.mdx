@@ -3,16 +3,15 @@ title: Authentication API
 description: The public OpenID Connect and OAuth 2.0 endpoints exposed by each NamoID environment.
 ---
 
-NamoID exposes a standards-based OpenID Connect authorization server for each
-environment. Most applications should use a NamoID SDK, which handles PKCE,
-state validation, token exchange, refresh-token rotation, and issuer discovery.
-Use this reference when integrating through an OpenID Connect library or when
-you need to inspect the underlying protocol.
+Acme's **Log in** and **Sign up** actions use the same [authorization code flow](/guides/hosted-login).
+Start with a [quickstart](/getting-started) for complete application code.
+This reference covers the protocol used by the SDKs and standard OIDC clients.
 
 ## Environment issuer
 
-Every Test and Live environment has its own issuer. Copy the issuer from the
-environment's **Authentication** page in the NamoID Console.
+Each Test and Live instance has its own issuer. With a standard OIDC library,
+copy the exact issuer shown in the Console. The NamoID SDKs discover it from
+the Client ID.
 
 ```text
 https://<environment-host>
@@ -46,7 +45,7 @@ the source of truth for the capabilities available at an issuer.
 
 ## Authorization Code with PKCE
 
-Browser, mobile, and desktop applications must use Authorization Code with
+Public and confidential applications in these guides use Authorization Code with
 S256 PKCE. Generate a fresh `state`, `nonce`, and PKCE verifier for each
 attempt, store them only for the duration of the attempt, and register every
 callback URI exactly in the Console.
@@ -63,6 +62,12 @@ Send the browser to the discovered authorization endpoint with:
 | `nonce` | A cryptographically random value checked against the ID token |
 | `code_challenge` | Base64url-encoded SHA-256 digest of the PKCE verifier |
 | `code_challenge_method` | Must be `S256` |
+| `screen_hint` | Optional NamoID extension. Use `signup` for registration and omit for login. |
+| `prompt` | Use `login` to request fresh authentication when needed. |
+
+`screen_hint=signup` requests an entry screen. It cannot grant registration,
+force a separate form or identify a new account. See [policy and UI behavior](/guides/login-and-signup).
+Generate a new transaction for every click and use the same callback for both actions.
 
 Example authorization request:
 
@@ -78,9 +83,12 @@ GET /oauth/authorize
   &code_challenge_method=S256
 ```
 
+For signup add `&screen_hint=signup` to a fresh request like the one above.
 After authentication, NamoID redirects to the registered callback with a
 single-use authorization `code` and the original `state`. Verify `state` before
-exchanging the code.
+exchanging the code. Require `iss` when discovery advertises it and check
+any returned issuer against the trusted issuer. Complete the
+[callback checklist](/authentication/callback-and-token-validation) before using the identity.
 
 ## Exchange an authorization code
 
@@ -99,17 +107,15 @@ curl -X POST "${NAMOID_ISSUER}/v1/oauth/token" \
 
 Public clients send a client ID and never embed a client secret. Confidential
 server applications authenticate using the method configured for the client.
-Keep client secrets, authorization codes, access tokens, ID tokens, and refresh
-tokens out of URLs, browser logs, analytics, and source control.
+Use codes and ID-token hints only at the intended protocol endpoints. Keep credentials and complete callback and logout URLs out of browser logs, analytics and source control.
 
-A successful response has this shape:
+A successful response can look like this. A refresh token is optional and appears only if granted.
 
 ```json
 {
   "access_token": "<access-token>",
   "token_type": "Bearer",
   "expires_in": 900,
-  "refresh_token": "<refresh-token>",
   "scope": "openid profile email",
   "id_token": "<id-token>"
 }
@@ -143,7 +149,7 @@ curl "${NAMOID_ISSUER}/v1/oauth/userinfo" \
   -H "Authorization: Bearer ${NAMOID_ACCESS_TOKEN}"
 ```
 
-The stable user identifier is `sub`. Do not use an email address as the primary
+The stable user identifier within one issuer is `sub`. Store [issuer and subject together](/guides/application-data). Do not use an email address as the primary
 database key because an address can change.
 
 ## Validate tokens

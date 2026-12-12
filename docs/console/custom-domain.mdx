@@ -21,13 +21,14 @@ Choose a dedicated hostname that can be represented by a CNAME. You need permiss
 
 The CNAME routes the hostname to NamoID. The TXT challenge proves control of the hostname. Both records are required; do not replace the values with examples from this documentation.
 
-After verification, NamoID manages TLS and the custom domain becomes the primary hosted-auth issuer. The managed NamoID hostname remains available as an alias.
+Confirm DNS, certificate readiness and the new issuer in the Console before sending users to the custom domain. The managed NamoID hostname remains available as an alias.
 
 ## Update your applications
 
 Issuer identity is security-sensitive. Once the custom domain is primary:
 
-- configure SDKs and relying parties with the issuer displayed by the instance;
+- refresh cached discovery and restart long-lived SDK clients so they resolve the current issuer from their Client ID;
+- update the trusted issuer in standard OIDC clients and plan the [identity mapping change](/guides/application-data);
 - update CSP and network allowlists for the custom hostname;
 - keep callback and logout URLs registered on each application; and
 - validate `iss` against the configured issuer instead of accepting arbitrary hosts.

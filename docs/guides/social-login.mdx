@@ -1,0 +1,29 @@
+---
+title: Social login
+description: Add a provider such as Google to Acme's login and signup experience.
+---
+
+A customer chooses **Log in** on Acme, then **Continue with Google** on
+the branded page if Google is enabled. After verification, the customer returns
+to the same Acme dashboard used by email login.
+
+## Register the two return URLs
+
+| Where you register it | What to register | Who receives the result |
+| --- | --- | --- |
+| Google developer console | Provider redirect URI shown by NamoID for this connection | NamoID |
+| Acme's NamoID application | Acme's exact callback URL | Acme |
+
+Follow the [provider configuration steps](/authentication/methods-and-providers#external-providers).
+Use the selected instance's credentials and check visibility. If Test offers
+managed credentials, review what Live requires before launch.
+
+## Test the return journey
+
+1. Choose Google and cancel at the provider. Acme should offer a fresh attempt.
+2. Complete login and verify the resulting Acme user by the validated issuer and `sub`.
+3. Try another enabled method and check account linking behavior. Never merge
+   two identities solely because they share an email address.
+
+A [custom method picker](/sdks/react) can launch an enabled provider directly.
+It still needs the same callback checks. Provider credentials belong in the Console.

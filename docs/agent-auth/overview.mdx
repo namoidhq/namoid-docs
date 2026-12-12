@@ -5,7 +5,9 @@ description: Understand NamoID's user-bound authorization model for agents, conn
 
 # Agent Auth overview
 
-<span className="badge badge--warning">Request-only preview</span>
+import {Availability} from '@site/src/components/Guide';
+
+<Availability>Request-only preview</Availability>
 
 :::warning Not rolled out to every customer
 
@@ -29,7 +31,7 @@ The first supported slice is limited to approved confidential Web or Machine app
 An Agent Auth operation binds several independent authorities:
 
 1. Your confidential application authenticates its backend with a Client ID and Client Secret.
-2. A signed-in NamoID user identifies the principal on whose behalf the agent acts.
+2. A signed-in customer of your application identifies the principal on whose behalf the agent acts.
 3. The user authorizes a supported external provider connection and scopes.
 4. A published gateway revision fixes the allowed connector tool, schemas, scopes, policy, quota, and integrity hashes.
 5. NamoID mints a short-lived MCP session bound to that principal, connected account, application, gateway, and revision.
@@ -45,7 +47,7 @@ The resulting session is not a general provider token and must not be reused as 
 | User connection | One principal's authorized account at that provider |
 | Gateway | Public MCP surface offered to the agent |
 | Gateway revision | Immutable published set of tool bindings and policy inputs |
-| MCP session | Five-minute, principal-bound runtime credential |
+| MCP session | Short-lived (up to five minutes), principal-bound runtime credential |
 
 Supported connector choices shown by the preview include Gmail, GitHub, Slack, and Microsoft 365. Their exact tools, scopes, certification status, and availability come from the selected instance's connector catalog.
 

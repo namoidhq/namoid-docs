@@ -1,0 +1,40 @@
+---
+title: Connect application data
+description: Link verified identities to Acme users and project memberships without relying on email.
+---
+
+Your database owns Acme's projects, tasks and permissions. After the validated
+callback, map the verified identity to a local user. A person can change email
+without losing their projects.
+
+## Store the identity mapping
+
+Use the verified issuer (`iss`) together with the stable subject (`sub`).
+Acme can store this mapping in PostgreSQL alongside its existing users.
+
+```sql
+CREATE TABLE acme_identities (
+  issuer text NOT NULL,
+  subject text NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id),
+  PRIMARY KEY (issuer, subject)
+);
+```
+
+1. Require the validated ID token and a matching UserInfo `sub`.
+2. Look up the pair in the current environment. If it exists, load that user.
+3. If missing and your product permits onboarding, create the user and mapping
+   in one transaction. If a concurrent insert wins, roll back and read the winner.
+4. Save the local user ID in your server session. Query only that user's memberships.
+
+Decide whether to show onboarding from Acme's own saved progress. Choosing
+**Sign up** doesn't prove that a new account was created. Never merge by email
+or grant a project role from a profile field. Plan an explicit identity migration
+before changing an issuer, including a [custom domain](/console/custom-domain).
+
+## Keep records current
+
+Update profile fields only when returned and needed. Use [signed webhooks](/guides/webhooks)
+for supported lifecycle events and deduplicate deliveries. Handle deleted or
+suspended identities by invalidating local access as well.
+[Check project permissions](/guides/protect-routes) on every request.

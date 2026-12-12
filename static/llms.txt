@@ -1,0 +1,26 @@
+# NamoID documentation
+
+> NamoID provides customer identity infrastructure. Users create accounts with the application. The developer's Console account is separate.
+
+## Integrating an application
+
+- Show the app's own Log in and Sign up actions when registration is open. Do not list NamoID as a social provider. Use provider labels only for actual configured methods such as Google.
+- Start a fresh OIDC authorization code flow with S256 PKCE for each action. For signup add screen_hint=signup to the authorization request. JS hostedAuth.start and Next.js login accept extraParams for this hint.
+- Respect instance policy. Combined screens may handle either entry. Show Join waitlist when enabled, invitation guidance for invite-only, eligible domains for domain restrictions and login alone for closed registration.
+- Use the registered callback for both actions. Validate state, response issuer, transaction age, PKCE, signed ID token, nonce and matching UserInfo subject. Clear pending state on failure. Never infer a new user from the button.
+- Use the verified issuer and sub to find the app user. Enforce authorization in the app backend. Keep secrets and refresh tokens server-side. Separate Test and Live.
+- Use published SDK APIs only. Hosted Auth handles credentials, recovery and policy. Do not call internal form endpoints.
+
+## Start here
+
+- [Introduction](https://docs.namoid.in/introduction)
+- [Choose a framework](https://docs.namoid.in/getting-started)
+- [Login and signup](https://docs.namoid.in/guides/login-and-signup)
+- [Next.js](https://docs.namoid.in/quickstarts/nextjs)
+- [React](https://docs.namoid.in/quickstarts/react)
+- [JavaScript](https://docs.namoid.in/quickstarts/javascript)
+- [Standard OIDC](https://docs.namoid.in/quickstarts/oidc)
+- [Callback validation](https://docs.namoid.in/authentication/callback-and-token-validation)
+- [Sessions and logout](https://docs.namoid.in/authentication/sessions-and-logout)
+- [Feature availability](https://docs.namoid.in/reference/feature-availability)
+- [Production checklist](https://docs.namoid.in/guides/production-checklist)

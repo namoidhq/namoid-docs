@@ -16,6 +16,9 @@ Treat descriptions and user-facing messages as diagnostic text that can change.
 | `access_denied` | The user or policy did not approve the request | Return to a signed-out state and offer a fresh start |
 | `server_error` | The authorization service could not complete the request | Show a retry action and preserve no authenticated state |
 
+On cancellation, Acme can show “Login cancelled. Try again” with a fresh
+**Log in** action. Do not retry without a user action.
+
 Always compare the returned `state` before trusting an authorization error.
 Do not render an untrusted error description as HTML.
 

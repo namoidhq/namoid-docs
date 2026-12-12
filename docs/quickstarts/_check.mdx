@@ -1,0 +1,13 @@
+## Try it in Test
+
+1. **Sign up** with a fresh address in an open Test instance. Complete verification
+   and check that Acme shows the dashboard. Verify that **Users** contains one new account.
+2. **Log out** and **Log in** again. The verified `sub` should match within the same issuer.
+   A [managed Test user](/guides/test-users) can also test returning login.
+3. Deny access or open the callback without a pending attempt. Expect a signed-out
+   page and a fresh retry. Replaying a callback must never create a second session.
+4. Switch to [restricted registration](/guides/login-and-signup) in Test and adjust
+   the actions before launch. The examples assume signup is open.
+
+Before launch, [protect your routes](/guides/protect-routes), [connect your data](/guides/application-data)
+and complete the [production checklist](/guides/production-checklist).

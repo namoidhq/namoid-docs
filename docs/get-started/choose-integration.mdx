@@ -3,6 +3,8 @@ title: Choose an integration
 description: Select the safest NamoID application type and SDK for your architecture.
 ---
 
+import {Frameworks} from '@site/src/components/Guide';
+
 Choose an integration based on where your application can protect credentials
 and tokens. The visual sign-in experience does not change the underlying OIDC
 Authorization Code with S256 PKCE flow.
@@ -10,10 +12,12 @@ Authorization Code with S256 PKCE flow.
 | Application architecture | NamoID application type | Recommended integration |
 | --- | --- | --- |
 | Next.js App Router | Confidential web application | `@namoidhq/nextjs` |
-| React single-page application | Browser / SPA | `@namoidhq/react` |
+| React single-page application | Browser / SPA | `@namoidhq/js` for two actions, `@namoidhq/react` for a method picker |
 | Framework-neutral browser app | Browser / SPA | `@namoidhq/js` |
 | Traditional backend web app | Confidential web application | Established OIDC library |
 | Mobile or desktop app | Public native application | Established AppAuth/OIDC library with PKCE |
+
+<Frameworks />
 
 ## Prefer a confidential backend when possible
 
@@ -28,8 +32,8 @@ Use the [Next.js SDK](/sdks/nextjs) when the application runs on Next.js.
 
 A browser application cannot keep a secret. It must use a public Client ID and
 PKCE. Keep tokens in memory and avoid durable refresh tokens in browser
-storage. Use [React SDK](/sdks/react) for React or the
-[JavaScript SDK](/sdks/javascript) for other browser frameworks.
+storage. Follow the [React quickstart](/quickstarts/react) or the
+[JavaScript quickstart](/quickstarts/javascript) for a browser-only app.
 
 ## Choose the presentation
 
@@ -50,4 +54,4 @@ because the sign-in button appears in the browser. Choose a confidential
 application whenever the callback, tokens, and session can be handled by a
 trusted backend.
 
-After choosing, follow [Getting started](/getting-started).
+Use the same [login and signup actions](/guides/login-and-signup) across these architectures.

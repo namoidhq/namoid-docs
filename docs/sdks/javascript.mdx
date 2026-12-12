@@ -3,14 +3,13 @@ title: JavaScript SDK
 description: Use @namoidhq/js for OIDC discovery, PKCE sign-in, popup delivery, tokens, UserInfo, refresh, revocation, and logout.
 ---
 
-`@namoidhq/js` is the framework-neutral NamoID client for browsers and modern
-JavaScript runtimes. This guide requires version 3.3.0 or later for the
-authentication analytics bridge.
+Use the [JavaScript quickstart](/quickstarts/javascript) for a complete Acme app.
+This reference covers the published `@namoidhq/js` 3.2.0 API.
 
 ## Install
 
 ```bash
-pnpm add @namoidhq/js
+pnpm add @namoidhq/js@3.2.0
 ```
 
 ## Create a client
@@ -31,63 +30,32 @@ The Client ID is public. Do not place a Client Secret in browser code.
 
 ## Start a hosted redirect
 
+Use `hostedAuth.start` for **Log in** and **Sign up**. It returns an
+authorization URL and a transaction containing state, nonce and the PKCE verifier.
+The default scopes are `openid profile email`.
+
 ```ts
-const started = await namoid.hostedAuth.start({
-  redirectUri: "https://app.example.com/auth/callback",
-});
-
-sessionStorage.setItem(
-  "namoid_transaction",
-  JSON.stringify(started.transaction),
-);
-
-window.location.assign(started.authorizationUrl);
+function start(signup = false) {
+  return namoid.hostedAuth.start({
+    redirectUri: "https://app.example.com/auth/callback",
+    extraParams: signup ? { screen_hint: "signup" } : undefined,
+  });
+}
 ```
 
-The transaction contains short-lived state, nonce, and PKCE values. Retain it
-only until the callback; do not store tokens in the same browser storage.
-
-Official SDKs request the ordinary `openid profile email` identity scopes by
-default. Applications normally do not need to specify scopes for sign-in.
+Keep the transaction in the initiating tab until the first callback or expiry.
+Navigate to `authorizationUrl`. Do not retain tokens in browser storage.
 
 ## Complete a public callback
 
-```ts
-const transaction = JSON.parse(
-  sessionStorage.getItem("namoid_transaction")!,
-);
-const callback = new URL(window.location.href);
+Use the [complete browser handler](/quickstarts/javascript) for transaction
+consumption, issuer and state checks, exchange, ID-token verification and
+matching UserInfo `sub`. Calling `exchangeCode` and `userInfo` alone skips
+essential validation. For a React adapter transaction, use its
+[matching callback helper](/sdks/react).
 
-if (callback.searchParams.get("state") !== transaction.state) {
-  throw new Error("Invalid authorization state");
-}
-
-const tokens = await namoid.hostedAuth.exchangeCode({
-  code: callback.searchParams.get("code")!,
-  redirectUri: transaction.redirectUri,
-  codeVerifier: transaction.codeVerifier,
-});
-
-const identity = await namoid.hostedAuth.userInfo(tokens.access_token);
-sessionStorage.removeItem("namoid_transaction");
-```
-
-After the application session is established, you may consume the minimized
-authentication outcome once. Your application remains responsible for consent:
-
-```ts
-await namoid.consumeAuthAnalyticsEvent(async (event) => {
-  if (!analyticsConsentGranted()) return;
-  gtag("event", event.name, { method: event.method });
-});
-```
-
-See [Third-party authentication analytics](/analytics/third-party-analytics)
-for GA4, GTM, PostHog, Segment, React, and Next.js patterns.
-
-For browser applications, prefer the [React SDK](/sdks/react) callback helper
-when possible. It also validates the response issuer, signed ID token, nonce,
-and UserInfo subject before returning identity.
+After session creation, [report application outcomes](/analytics/third-party-analytics)
+only under your consent policy.
 
 ## Open Hosted Auth in a popup
 
@@ -112,12 +80,13 @@ const result = await namoid.hostedAuth.popup({
   redirectUri: `${window.location.origin}/auth/namoid/popup`,
 });
 
-const tokens = await namoid.hostedAuth.exchangeCode({
-  code: result.code,
-  redirectUri: result.transaction.redirectUri,
-  codeVerifier: result.transaction.codeVerifier,
-});
+// The result contains a code, issuer, state and the original transaction.
+// Validate and exchange them before creating a session.
 ```
+
+Handle this result with the same checks as a redirect. In React,
+`completeHostedAuthPopup(namoid, result)` from `@namoidhq/react` completes
+the exchange and identity validation for this SDK popup result.
 
 The bridge relays only a bounded authorization response. It never relays tokens,
 profile data, credentials, MFA codes, or provider tokens. Handle
@@ -146,7 +115,11 @@ const discovery = await namoid.auth.getDiscovery();
 
 Public configuration describes the selected application's available pages,
 sign-in methods, social providers, access mode, branding, support contact, and
-delivery modes. Discovery is the source of truth for OAuth/OIDC endpoints and
+delivery modes. Check `waitlist_enabled` before interpreting `access_mode`.
+Use `hosted_auth_pages.account` and `hosted_auth_pages.waitlist` only when
+advertised. [Choose the right actions](/guides/login-and-signup) for this policy.
+
+Discovery is the source of truth for OAuth/OIDC endpoints and
 capabilities.
 
 ## Refresh, revocation, and logout

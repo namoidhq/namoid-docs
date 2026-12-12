@@ -3,17 +3,15 @@ title: Next.js SDK
 description: Use @namoidhq/nextjs for confidential OIDC transactions, callbacks, refresh, revocation, and logout.
 ---
 
-`@namoidhq/nextjs` is the confidential App Router adapter for NamoID Hosted
-Auth. It keeps transaction state, the Client Secret, PKCE verifier, callback
-validation, refresh tokens, and application sessions in trusted server code.
-
-This guide requires `@namoidhq/nextjs` 4.0.0 or later and
-`@namoidhq/js` 3.2.0 or later.
+Use the [Next.js quickstart](/quickstarts/nextjs) for the full Acme example.
+The App Router adapter manages transaction cookies, code exchange and callback
+validation. Your server creates the application session and stores tokens.
+This reference covers `@namoidhq/nextjs` 4.0.1 with `@namoidhq/js` 3.2.0.
 
 ## Install
 
 ```bash
-pnpm add @namoidhq/nextjs @namoidhq/js
+pnpm add @namoidhq/nextjs@4.0.1 @namoidhq/js@3.2.0
 ```
 
 ## Configure once
@@ -25,17 +23,17 @@ import { createNamoIDNextClient } from "@namoidhq/nextjs";
 export const namoid = createNamoIDNextClient({
   clientId: process.env.NAMOID_CLIENT_ID!,
   clientSecret: process.env.NAMOID_CLIENT_SECRET!,
-  appBaseUrl: process.env.NEXT_PUBLIC_APP_URL!,
+  appBaseUrl: process.env.APP_URL!,
   callbackPath: "/api/auth/callback/namoid",
   postLoginRedirectPath: "/dashboard",
-  postLogoutRedirectPath: "/login",
+  postLogoutRedirectPath: "/",
 });
 ```
 
 ```bash
 NAMOID_CLIENT_ID=namoid_client_test_…
 NAMOID_CLIENT_SECRET=namoid_secret_test_…
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+APP_URL=http://localhost:3000
 ```
 
 Create a **confidential web application** in the Console and register this exact
@@ -49,10 +47,13 @@ Keep the Client Secret server-side. Do not prefix it with `NEXT_PUBLIC_`.
 
 ## Login route
 
+Point **Log in** to this route. Disable route caching and link prefetch for both actions.
+
 ```ts
 // app/api/auth/login/route.ts
 import { namoid } from "@/lib/namoid";
 
+export const dynamic = "force-dynamic";
 export const GET = () => namoid.login();
 ```
 
@@ -60,33 +61,26 @@ Pass `{ returnTo: "/dashboard", prompt: "login" }` when you need an explicit
 destination and a fresh authentication ceremony. `returnTo` must remain a
 relative application path.
 
-## Callback route
+## Signup route
+
+Point **Sign up** here when [registration is open](/guides/login-and-signup).
 
 ```ts
-// app/api/auth/callback/namoid/route.ts
+// app/api/auth/signup/route.ts
 import { namoid } from "@/lib/namoid";
 
-export const GET = (request: Request) =>
-  namoid.callback(request, {
-    async onSuccess({ tokens, identity }) {
-      // Create your own opaque, HttpOnly application session here.
-      // Keep NamoID tokens server-side.
-      return new Response(null, {
-        status: 302,
-        headers: { location: "/dashboard" },
-      });
-    },
-    async onError(error) {
-      console.error(error);
-      return new Response(null, {
-        status: 302,
-        headers: { location: "/login?error=auth" },
-      });
-    },
-  });
+export const dynamic = "force-dynamic";
+export const GET = () => namoid.login({ extraParams: { screen_hint: "signup" } });
 ```
 
-The SDK validates transaction age, state, response issuer, PKCE, the signed ID
+## Callback route
+
+Use `namoid.callback(request, { onSuccess, onError })` at the registered callback
+for both actions. `onSuccess` receives the verified `identity`, `idTokenClaims`,
+`tokens`, `request` and `transaction`. Persist the session before redirecting.
+Return a generic retry page on failure. See the [complete handler](/quickstarts/nextjs).
+
+The SDK validates transaction age, state, advertised response issuer, PKCE, the signed ID
 token, nonce, and the UserInfo subject before calling `onSuccess`. Transaction
 cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on HTTPS.
 
@@ -116,9 +110,9 @@ return namoid.logout({
 });
 ```
 
-The SDK revokes the application grant. Supplying the retained ID-token hint also
+Supply a refresh token to request revocation. An existing access token can remain valid until expiry. Supplying the retained ID-token hint also
 redirects through the discovered end-session endpoint to clear the NamoID
-browser SSO session and return to the registered post-logout destination.
+browser SSO session and return to the registered post-logout destination. Register `http://localhost:3000/` for this example.
 
 Clear your own application session as part of the same operation.
 

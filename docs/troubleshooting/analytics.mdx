@@ -22,24 +22,19 @@ journeys or failures are not inferred.
 
 ## GA4, GTM, PostHog, or Segment receives no event
 
-1. Use `@namoidhq/js` 3.3.0 or later.
-2. Confirm the authorization-code exchange succeeded and created your app session.
-3. Confirm your consent function returns true.
-4. Confirm the vendor library is loaded before your handler sends.
-5. Inspect the vendor's debug view or network panel; never log tokens or profile data.
+1. Check that the [application's own reporting code](/analytics/third-party-analytics) runs after session creation.
+2. Check consent and vendor initialization. The JavaScript 3.2.0 SDK does not send vendor events.
+3. Inspect the vendor's debug view without logging tokens, callback parameters or profile data.
 
-No event is expected for failed, denied, cancelled, or expired authentication.
+No success event should be sent for a failed, denied, cancelled or expired flow.
 
 ## The event appears twice
 
-Use only `consumeAuthAnalyticsEvent()`. Do not independently translate both the
-token response and a route transition into vendor events. The SDK consumes the
-event before the handler and protects against refresh and React Strict Mode in
-the same browser tab.
+Choose one owner for each event. Look for triggers in both a callback and a
+dashboard render, repeated React effects or an event sent by both the popup
+and the opener.
 
 ## The handler failed
 
-A handler exception does not undo authentication. The event remains consumed
-to preserve at-most-once behavior. Record an operational error without tokens
-or personal data; do not retry automatically because the vendor may have
-accepted the event before returning an error.
+Keep the application session active. Record a sanitized operational failure.
+Check whether the vendor accepted the event before retrying.

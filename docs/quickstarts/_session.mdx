@@ -1,0 +1,52 @@
+## Give Acme a local session
+
+This **single-process development example** keeps records in server memory for
+ten minutes. The browser receives a random identifier. Restarting the process
+clears the sessions. Replace the map with your application's shared, expiring
+session store before deployment. Use HTTPS and secure cookies in Live.
+
+```ts title="lib/session.ts"
+import { randomUUID } from "node:crypto";
+
+type Session = {
+  sub: string;
+  idToken: string;
+  refreshToken?: string;
+};
+const runtime = globalThis as typeof globalThis & {
+  acmeSessions?: Map<string, Session & { expires: number }>;
+};
+const sessions = runtime.acmeSessions ??= new Map();
+const attrs = "; HttpOnly; SameSite=Lax; Path=/" +
+  (process.env.NODE_ENV === "production" ? "; Secure" : "");
+
+export function cookie(req: Request, name: string) {
+  return req.headers.get("cookie")?.split(/;\s*/)
+    .find(c => c.startsWith(name + "="))?.slice(name.length + 1) ?? "";
+}
+
+export function read(req: Request) {
+  const session = sessions.get(cookie(req, "acme"));
+  return session && session.expires > Date.now() ? session : undefined;
+}
+
+export function end(req: Request) {
+  sessions.delete(cookie(req, "acme"));
+  return "acme=; Max-Age=0" + attrs;
+}
+
+export function open(req: Request, data: Session) {
+  end(req);
+  const id = randomUUID();
+  sessions.set(id, { ...data, expires: Date.now() + 600000 });
+  setTimeout(() => sessions.delete(id), 600000).unref();
+  return new Response(null, { status: 303, headers: {
+    "Set-Cookie": "acme=" + id + "; Max-Age=600" + attrs,
+    "Cache-Control": "no-store", Location: "/dashboard",
+  } });
+}
+```
+
+This example uses one fixed issuer. In a multi-issuer app, store the validated
+issuer alongside `sub`. Keep token material on the server and never serialize
+the session into a page or API response.

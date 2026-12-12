@@ -1,0 +1,80 @@
+---
+title: Add login and signup
+description: Choose the right actions for your registration policy and connect them to one callback.
+---
+
+import {AppPreview, Frameworks} from '@site/src/components/Guide';
+
+Put **Log in** and **Sign up** in your product navigation when registration is open.
+Customers are joining Acme. Email, passkeys and configured providers such as Google
+are ways they can prove their identity.
+
+<AppPreview />
+
+## Match the actions to your access policy
+
+| Instance configuration | Show in Acme |
+| --- | --- |
+| Open, signup enabled | **Log in** and **Sign up** |
+| Combined hosted screen | Both actions. Explain that either can lead to the same screen. |
+| Waitlist | **Log in** and **Join waitlist** when the waitlist page is available |
+| Invite only | **Log in** and instructions for invited users |
+| Domain allowlist | Both actions and a note about eligible domains |
+| Closed or signup disabled | **Log in** only |
+
+Use the [public configuration](/sdks/javascript#public-configuration-and-discovery)
+for the current Client ID. Check `access_mode`, `waitlist_enabled` and the available
+`hosted_auth_pages`. If the policy is unknown, avoid promising registration.
+For a waitlist, use the returned `hosted_auth_pages.waitlist` link when available.
+A request is pending until approved. It does not create an app session.
+
+Derive Acme's secondary action from the configuration returned by
+`namoid.auth.getConfig()`. Keep **Log in** available for returning users.
+
+```js
+function registration(config) {
+  const pages = config.hosted_auth_pages;
+  if (config.waitlist_enabled) {
+    return pages.waitlist ? { label: "Join waitlist", href: pages.waitlist } : null;
+  }
+  if (config.access_mode === "invite_only") {
+    return { note: "Use your invitation or log in with your approved phone number." };
+  }
+  if (!pages.sign_up) return null;
+  if (config.access_mode === "domain_allowlist") {
+    return { label: "Sign up", note: "Use an eligible work email." };
+  }
+  return config.access_mode === "open" ? { label: "Sign up" } : null;
+}
+```
+
+Render `note` as explanatory text. A result with `href` is a waitlist link.
+A label without a link starts signup. A null result hides the secondary action.
+If configuration fails to load, hide registration and offer a retry.
+
+## Connect both buttons
+
+- **Log in** starts a fresh authorization request with the normal settings.
+- **Sign up** starts a fresh request with `screen_hint=signup`.
+  The JavaScript and Next.js SDKs accept `extraParams: { screen_hint: "signup" }`.
+- Both use the same registered callback and identity checks. Start through the SDK
+  or OIDC client so the browser has a matching transaction. A bare hosted page link
+  does not start that transaction for your app.
+
+The hint requests a starting screen. NamoID enforces [registration policy](/authentication/access-policy)
+regardless of what the browser sends. Closed registration, a disabled signup page
+or a waitlist can cause a signup hint to fall back to login. With combined entry,
+a new user can register after verification even if they started at **Log in**.
+An existing hosted session may skip the prompt entirely.
+
+## Decide where to send the user
+
+After validation, look up the verified identity in [your database](/guides/application-data).
+Send a first-time Acme user to onboarding and a returning user to the dashboard.
+A button click alone proves neither account creation nor eligibility.
+
+If verification is cancelled, discard the attempt and offer **Try again**.
+For a pending request, show **Check your email for updates** only if notifications
+are configured. Never grant access based on a waitlist submission.
+
+<Frameworks />

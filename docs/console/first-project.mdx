@@ -46,9 +46,9 @@ Register exact production URLs. Avoid broad patterns and keep local development 
 
 ## 5. Integrate and test
 
-Use the instance's issuer and the application's Client ID in your SDK or OAuth configuration. Complete the authorization-code flow with PKCE and validate the callback before creating an application session.
+Follow a [framework quickstart](/getting-started). NamoID SDKs discover the issuer from your Client ID. For a standard OIDC library, use the exact instance issuer shown in the Console. Complete the authorization-code flow with PKCE and validate the callback before creating an application session.
 
-Test at least sign-in, denial, callback errors, refresh or session renewal, logout, and a disabled-user or revoked-session path. See [Callback and token validation](../authentication/callback-and-token-validation) and [Sessions and logout](../authentication/sessions-and-logout).
+Test signup, returning login, denial, callback errors, refresh or session renewal, logout, and a disabled-user or revoked-session path. See [Callback and token validation](../authentication/callback-and-token-validation) and [Sessions and logout](../authentication/sessions-and-logout).
 
 ## 6. Configure Live separately
 
@@ -58,7 +58,7 @@ When Test is ready, repeat the configuration in Live deliberately:
 2. Register only Live callback, logout, and origin URLs.
 3. Configure Live provider credentials and delivery services.
 4. Apply branding, access, session, and security settings.
-5. Update deployment secrets with the Live issuer and Client ID.
+5. Replace the Client ID and any server secret. Update the issuer if using a standard OIDC library.
 6. Run the [production checklist](../guides/production-checklist).
 
 Do not copy Test users, sessions, secrets, or provider credentials into Live.

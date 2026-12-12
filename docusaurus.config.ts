@@ -12,7 +12,6 @@ const structuredData = {
       '@type': 'Organization',
       '@id': 'https://namoid.in/#organization',
       name: 'NamoID',
-      legalName: 'PolyMindsLabs Pvt. Ltd.',
       url: 'https://namoid.in',
       logo: 'https://namoid.in/brand/namoid-mark.svg',
       sameAs: [
@@ -22,7 +21,6 @@ const structuredData = {
         'https://www.facebook.com/people/Namo-ID/61591297266704/',
         'https://www.npmjs.com/org/namoidhq',
         'https://pypi.org/project/namoid/',
-        'https://cloudsecurityalliance.org/star/registry/polymindslabs-pvt-ltd/services/namoid',
       ],
     },
     {
@@ -38,7 +36,7 @@ const structuredData = {
 
 const config: Config = {
   title: 'NamoID Docs',
-  tagline: 'Authentication, identity, SDK, and API documentation',
+  tagline: 'Add branded login, signup and account management to your app',
   favicon: 'favicon.ico',
   url: siteUrl,
   baseUrl: '/',
@@ -84,7 +82,7 @@ const config: Config = {
       {
         name: 'description',
         content:
-          'Developer documentation for NamoID authentication, identity concepts, JavaScript, React, Next.js, and OpenID Connect APIs.',
+          'Add branded login and signup with NamoID. Start with Next.js, React, JavaScript or OpenID Connect.',
       },
       {name: 'application-name', content: 'NamoID Docs'},
       {property: 'og:site_name', content: 'NamoID Docs'},
@@ -115,6 +113,7 @@ const config: Config = {
           items: [
             {label: 'Introduction', to: '/introduction'},
             {label: 'Getting started', to: '/getting-started'},
+            {label: 'Login and signup', to: '/guides/login-and-signup'},
             {label: 'Hosted Auth', to: '/guides/hosted-login'},
           ],
         },
@@ -135,7 +134,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${currentYear} PolyMindsLabs Pvt. Ltd. Built with Docusaurus.`,
+      copyright: `© ${currentYear} NamoID`,
     },
     prism: {
       theme: prismThemes.github,

@@ -1,0 +1,39 @@
+---
+title: Account management
+description: Link customers to the hosted account page and keep product settings in your app.
+---
+
+Acme's dashboard can offer **Manage account** for identity settings and
+**Project settings** for its own data. The hosted account page requires an
+active hosted session, which can expire independently of Acme's session.
+
+## Link to the configured page
+
+With the [JavaScript client](/sdks/javascript), get the account link for this
+application. Show it only when available. Start with a hidden anchor such as
+`<a id="account" hidden>Manage account</a>` in the authenticated dashboard.
+
+```js
+const link = document.querySelector("#account");
+const config = await namoid.auth.getConfig();
+const url = config.hosted_auth_pages.account;
+if (url) {
+  link.href = url;
+  link.hidden = false;
+}
+```
+
+If the page is unavailable or the hosted session has ended, let customers
+[log in again](/guides/login-and-signup). A valid Acme cookie alone cannot
+authenticate a hosted account request.
+
+## Decide where changes belong
+
+- Use the available hosted controls for profile details, security settings,
+  active sessions, connections and data requests. An email or phone change
+  may require separate verification.
+- Keep project membership, notification preferences and billing choices in Acme.
+- Match records using the verified issuer and `sub` after a profile change.
+  Recheck access after account deletion or revocation and end local sessions.
+
+For a support operator's view, see [Manage users](/console/users-and-sessions).

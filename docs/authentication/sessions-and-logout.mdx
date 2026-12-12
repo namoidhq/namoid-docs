@@ -7,12 +7,14 @@ NamoID's browser session, OAuth grant, tokens, and your application's session
 are related but distinct. A complete implementation manages each layer
 explicitly.
 
+Acme's [account recovery guide](/guides/account-recovery) covers what to show customers when they lose access.
+
 ## Session layers
 
 | Layer | Owner | How it ends |
 | --- | --- | --- |
 | Application session | Your application | Clear or invalidate your session |
-| Access token | NamoID | Short expiry or grant/session revocation |
+| Access token | NamoID | Short expiry. Do not assume immediate invalidation on logout |
 | Refresh-token family | NamoID and confidential client | Revocation, expiry, or replay response |
 | Hosted browser SSO session | NamoID | Discovered end-session endpoint |
 

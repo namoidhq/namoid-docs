@@ -1,0 +1,86 @@
+---
+title: React quickstart
+description: Build two app-branded actions and handle a validated redirect in a React SPA.
+---
+
+import Browser from './_browser.mdx';
+import Check from './_check.mdx';
+
+Use two ordinary buttons in a Vite React app. The React adapter's standard redirect
+button doesn't accept a signup hint, so this guide uses the underlying public
+JavaScript client for **both** actions. For a method picker or popup, see the
+[React SDK](/sdks/react).
+
+## Install and register
+
+Run `pnpm add @namoidhq/js@3.2.0` in your React project. Create a **Browser / SPA**
+application in [Test](/getting-started) with open signup. Register the origin
+`http://localhost:5173`, callback `http://localhost:5173/auth/callback` and
+post-logout URL `http://localhost:5173/`. Copy the public Client ID. Never bundle a secret.
+
+<Browser />
+
+## Render Acme
+
+Replace your entry module. Start callback processing once outside React so
+Strict Mode can't exchange the code twice. Your HTML needs a `div` with ID `root`.
+
+```jsx title="src/main.jsx"
+import React, { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { start, finish } from "./auth.js";
+
+function Acme({ initial, message }) {
+  const [session, setSession] = useState(initial);
+  const [notice, setNotice] = useState(message);
+  const [busy, setBusy] = useState(false);
+
+  async function begin(signup) {
+    setBusy(true);
+    try { await start(signup); }
+    catch {
+      setNotice("Could not start. Try again.");
+      setBusy(false);
+    }
+  }
+  async function logout() {
+    setSession(null);
+    setBusy(true);
+    try { await session.logout(); }
+    catch {
+      location.replace("/?logout=incomplete");
+    }
+  }
+  return <main>
+    <h1>Acme</h1>
+    {session ? <>
+      <h2>Dashboard</h2>
+      <p>Welcome, {session.user.name || "Acme member"}</p>
+      <button onClick={logout}>Log out</button>
+    </> : <>
+      <p role="status">{notice}</p>
+      <button disabled={busy} onClick={() => begin(false)}>Log in</button>
+      <button disabled={busy} onClick={() => begin(true)}>Sign up</button>
+    </>}
+  </main>;
+}
+
+const root = createRoot(document.getElementById("root"));
+async function boot() {
+  let session = null;
+  let message = location.search === "?logout=incomplete"
+    ? "Signed out of Acme. Hosted logout failed." : "";
+  if (location.pathname === "/auth/callback") {
+    root.render(<p>Finishing login…</p>);
+    try { session = await finish(); }
+    catch { message = "Login cancelled or unsuccessful. Try again."; }
+  }
+  root.render(<Acme initial={session} message={message} />);
+}
+boot();
+```
+
+Run `pnpm dev` on port 5173. Rendering a dashboard is only a UI decision.
+Check authorization for each backend request. This example keeps no durable login.
+
+<Check />

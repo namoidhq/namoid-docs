@@ -1,21 +1,21 @@
 ---
-title: NamoID Auth flow
+title: Hosted authentication
 description: Understand the standards-based redirect, callback, token, and logout flow used by Hosted Auth.
 ---
 
-NamoID Auth is the hosted authentication UI for an application. It performs
-credential entry, social federation, passkeys, MFA, consent, recovery, and
-account policy outside the application's DOM.
+On Acme, **Log in** opens a branded page. **Sign up** requests registration
+on that same service. NamoID handles credentials, provider redirects, recovery,
+MFA and consent. Acme handles the return to its dashboard.
 
-Underneath the SDK, Hosted Auth uses OpenID Connect Authorization Code with
-S256 PKCE.
+See [login and signup](/guides/login-and-signup) for screen selection. Under
+the hood, both use OpenID Connect Authorization Code with S256 PKCE.
 
 ## End-to-end flow
 
 1. The application starts an authorization transaction with its Client ID,
    exact callback URI, `state`, `nonce`, and S256 PKCE challenge.
 2. The browser opens the environment's discovered `/oauth/authorize` endpoint.
-3. NamoID performs the configured authentication ceremony.
+3. Hosted Auth checks the session and registration policy, then verifies the user as needed.
 4. NamoID redirects to the registered callback with a single-use `code`, the
    original `state`, and the authorization-server issuer when advertised.
 5. The application validates the response and exchanges the code at the
@@ -76,7 +76,7 @@ A complete sign-out can involve three distinct actions:
 3. When desired, redirect through the discovered end-session endpoint with a
    retained ID-token hint to clear the NamoID browser SSO session.
 
-The Next.js SDK implements grant revocation and RP-initiated logout. A public
+The Next.js SDK can request refresh-token revocation and [RP-initiated logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html). A public
 SPA that stores no durable session can clear its in-memory state and use the
 discovered logout endpoint when it retains the required ID-token hint.
 
