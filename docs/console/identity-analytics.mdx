@@ -1,0 +1,49 @@
+---
+title: Identity Analytics in Console
+description: Read privacy-safe, instance-scoped authentication metrics without exposing individual users.
+---
+
+# Identity Analytics in Console
+
+Open **Analytics** inside an Instance to understand authentication volume,
+outcomes, methods, MFA, and coarse security signals. Active workspace members
+can read aggregates. The page does not provide individual-user drill-down.
+
+Use the application, date-range, and interval filters to narrow the view. The
+Instance badge is authoritative: Test and Live data are separate datasets and
+are never combined automatically.
+
+## What the page shows
+
+- Sign-ups and verified sign-ups;
+- successful sign-ins and distinct authenticated users;
+- journey success rate and authentication duration;
+- journey stages, methods, providers, and coarse failure categories;
+- MFA adoption and security-event totals.
+
+Hover metric labels for their counting rule. **Insufficient data** means the
+result is suppressed or its requested history is incomplete; it does not mean
+zero. Breakdown cells representing fewer than five subjects are suppressed.
+
+The coverage notice reports when each metric became complete and when the
+projection last processed source events. Normal processing can lag by up to a
+minute. Authentication remains available when analytics is delayed or
+unavailable.
+
+Use the linked, filtered **Audit log** to investigate a specific operational
+event. Audit is a security record and may contain authorized operational
+details; Analytics is a minimized aggregate product view. They are not
+interchangeable.
+
+## Retention
+
+Minimized event facts and subject-day records are retained for 90 days.
+Anonymous hourly and daily aggregates are retained for 13 months. Deleting a
+user removes subject-linked analytics facts while retaining non-identifying
+aggregates.
+
+Managed test users, machine-to-machine activity, impersonation, Root Console,
+and support-mode activity are excluded from normal customer metrics.
+
+See the [metric glossary](/analytics/identity-analytics) for exact formulas and
+historical limitations.

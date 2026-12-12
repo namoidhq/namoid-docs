@@ -1,0 +1,108 @@
+---
+title: Send auth outcomes to analytics tools
+description: Send one consent-approved login or sign_up event from @namoidhq/js to GA4, GTM, PostHog, or Segment.
+---
+
+# Send auth outcomes to analytics tools
+
+`@namoidhq/js` 3.3.0 adds a vendor-neutral, at-most-once bridge for successful
+authentication callbacks. It emits only `login` or `sign_up` after token
+exchange succeeds. Failed, denied, cancelled, or expired flows emit nothing.
+
+The event contains an opaque event ID, authentication method, application ID,
+Instance ID, and occurrence time. It contains no user ID, workspace ID, email,
+phone, or profile data.
+
+## Consent comes first
+
+NamoID does not load an analytics vendor and does not determine whether consent
+is required. Check your consent state inside the handler. The SDK marks the
+event consumed before invoking the handler, so refreshes, callback replay, and
+React Strict Mode do not duplicate it.
+
+```ts
+await namoid.consumeAuthAnalyticsEvent(async (event) => {
+  if (!analyticsConsentGranted()) return;
+  // Send only the fields your policy allows.
+});
+```
+
+If the vendor throws, the authenticated session remains valid. Handle vendor
+errors separately from authentication errors.
+
+## GA4 with gtag
+
+```ts
+await namoid.consumeAuthAnalyticsEvent(async (event) => {
+  if (!analyticsConsentGranted()) return;
+  window.gtag?.("event", event.name, { method: event.method });
+});
+```
+
+Use GA4 DebugView to confirm exactly one event. NamoID does not use server-side
+Measurement Protocol because it does not possess your browser's reliable GA
+client or session identity.
+
+## Google Tag Manager
+
+```ts
+await namoid.consumeAuthAnalyticsEvent(async (event) => {
+  if (!analyticsConsentGranted()) return;
+  window.dataLayer ??= [];
+  window.dataLayer.push({
+    event: `namoid_${event.name}`,
+    authentication_method: event.method,
+  });
+});
+```
+
+## PostHog
+
+```ts
+await namoid.consumeAuthAnalyticsEvent(async (event) => {
+  if (!analyticsConsentGranted()) return;
+  posthog.capture(event.name, { method: event.method });
+});
+```
+
+Do not add email, phone, access tokens, or the NamoID internal subject ID as
+event properties.
+
+## Segment
+
+```ts
+await namoid.consumeAuthAnalyticsEvent(async (event) => {
+  if (!analyticsConsentGranted()) return;
+  await analytics.track(event.name, { method: event.method });
+});
+```
+
+## React
+
+Call the helper once in the component that handles the successful callback or
+first authenticated render. It is safe under Strict Mode because consumption
+is recorded before your function runs.
+
+```tsx
+useEffect(() => {
+  void namoid.consumeAuthAnalyticsEvent(async (event) => {
+    if (analyticsConsentGranted()) {
+      window.gtag?.("event", event.name, { method: event.method });
+    }
+  });
+}, [namoid]);
+```
+
+## Next.js
+
+The confidential callback receives `context.tokens.analyticsEvent` on the
+server. Establish your application session first, then copy only the minimized
+event into your own short-lived, one-time browser delivery mechanism. Do not
+put it in a redirect URL or expose tokens. The browser can then call the same
+consent-aware vendor handler. Server-side GA4 is intentionally not part of v1.
+
+## Popup callbacks
+
+Popup and redirect modes use the same `hostedAuth.exchangeCode()` path, so the
+same consumer works for both. The popup relay never transports the analytics
+event; it is received only from successful token exchange.

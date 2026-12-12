@@ -21,9 +21,15 @@ const sidebars: SidebarsConfig = {
         'console/applications',
         'console/custom-domain',
         'console/users-and-sessions',
+        'console/identity-analytics',
         'console/branding-and-email',
         'console/audit-log',
       ],
+    },
+    {
+      type: 'category',
+      label: 'Analytics',
+      items: ['analytics/identity-analytics', 'analytics/third-party-analytics'],
     },
     {
       type: 'category',
@@ -80,7 +86,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Troubleshooting',
-      items: ['troubleshooting/sign-in'],
+      items: ['troubleshooting/sign-in', 'troubleshooting/analytics'],
     },
   ],
 };
