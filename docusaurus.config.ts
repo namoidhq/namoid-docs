@@ -12,7 +12,6 @@ const structuredData = {
       '@type': 'Organization',
       '@id': 'https://namoid.in/#organization',
       name: 'NamoID',
-      legalName: 'PolyMindsLabs Pvt. Ltd.',
       url: 'https://namoid.in',
       logo: 'https://namoid.in/brand/namoid-mark.svg',
       sameAs: [
@@ -22,7 +21,6 @@ const structuredData = {
         'https://www.facebook.com/people/Namo-ID/61591297266704/',
         'https://www.npmjs.com/org/namoidhq',
         'https://pypi.org/project/namoid/',
-        'https://cloudsecurityalliance.org/star/registry/polymindslabs-pvt-ltd/services/namoid',
       ],
     },
     {
@@ -136,7 +134,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${currentYear} PolyMindsLabs Pvt. Ltd. Built with Docusaurus.`,
+      copyright: `© ${currentYear} NamoID`,
     },
     prism: {
       theme: prismThemes.github,
