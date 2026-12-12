@@ -58,6 +58,10 @@ export function verifyNamoIDWebhook(
   receivedSignature: string,
   secret: string,
 ): boolean {
+  if (!/^[0-9]{10}$/.test(timestamp) || !/^[0-9a-f]{64}$/.test(receivedSignature)) {
+    return false;
+  }
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
   const expected = createHmac("sha256", secret)
     .update(timestamp, "ascii")
     .update(".")
@@ -70,7 +74,7 @@ export function verifyNamoIDWebhook(
 }
 ```
 
-Also reject timestamps outside a small tolerance appropriate for your system, such as five minutes. This limits replay even if a signed request is captured. Keep clocks synchronized.
+The example allows five minutes of clock skew. This limits replay even if a signed request is captured. Keep clocks synchronized.
 
 ## Process safely
 

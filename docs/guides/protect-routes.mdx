@@ -1,0 +1,50 @@
+---
+title: Protect application routes
+description: Require a valid session and check access to each Acme project on the server.
+---
+
+Hiding a dashboard link helps navigation. The server still needs to check
+each incoming request, including requests made outside the browser.
+
+## Use the application session
+
+After the [callback](/authentication/callback-and-token-validation), Acme's
+server sets an opaque cookie. Read it on each protected route and reject
+expired or revoked sessions. Redirect signed-out page visits to Acme's login
+screen. For APIs return `401` so the client can offer a new login.
+
+This example extends the [Next.js quickstart](/quickstarts/nextjs). The database
+lookup is an Acme function you supply. Scope the query by both the authenticated
+user and the requested project.
+
+```ts
+import { read } from "@/lib/session";
+
+export async function listTasks(
+  request: Request,
+  projectId: string,
+  findVisibleTasks: (sub: string, project: string) => Promise<string[] | null>,
+) {
+  const session = read(request);
+  if (!session) return new Response(null, { status: 401 });
+  const tasks = await findVisibleTasks(session.sub, projectId);
+  if (!tasks) return new Response(null, { status: 403 });
+  return Response.json(tasks, { headers: { "Cache-Control": "no-store" } });
+}
+```
+
+Use CSRF protection for cookie-authenticated changes. Check permissions again
+on writes. Never trust a browser-supplied user ID or role.
+
+## When the API receives a bearer token
+
+Require an access token intended for that API. Validate the issuer, audience,
+signature, lifetime and required scopes using the configured resource contract.
+A token for UserInfo or an ID token for Acme's login cannot authorize an arbitrary API.
+Use a backend session if you haven't configured API authorization.
+
+## Test with two users
+
+Create one private project per user. A signed-out request must fail, the owner
+must see their own tasks, and the second user must be denied even with the exact
+project URL. Repeat after logout and membership removal.

@@ -1,0 +1,147 @@
+---
+title: Next.js quickstart
+description: Add login, signup, a protected dashboard and logout to a Next.js App Router application.
+---
+
+import Session from './_session.mdx';
+import Check from './_check.mdx';
+
+Acme's server handles both buttons, the shared callback and an opaque session cookie.
+Use a Next.js App Router project with the Node.js runtime and the `@/*` project alias.
+
+## Configure the web application
+
+Create a **Web** application in [Test](/getting-started). Register
+`http://localhost:3000/api/auth/callback/namoid` and post-logout URL
+`http://localhost:3000/`. Allow the SDK's `openid profile email offline_access`
+scopes. Enable open registration for this example.
+
+```bash
+pnpm add @namoidhq/nextjs@4.0.1 @namoidhq/js@3.2.0
+```
+
+```bash title=".env.local"
+NAMOID_CLIENT_ID=YOUR_TEST_CLIENT_ID
+NAMOID_CLIENT_SECRET=YOUR_TEST_CLIENT_SECRET
+APP_URL=http://localhost:3000
+```
+
+Keep the file out of Git. The SDK discovers the issuer from the Client ID.
+
+```ts title="lib/namoid.ts"
+import { createNamoIDNextClient } from "@namoidhq/nextjs";
+
+export const namoid = createNamoIDNextClient({
+  clientId: process.env.NAMOID_CLIENT_ID!,
+  clientSecret: process.env.NAMOID_CLIENT_SECRET!,
+  appBaseUrl: process.env.APP_URL!,
+  postLogoutRedirectPath: "/",
+});
+```
+
+Register the exact URLs above even if you have a custom domain. The callback
+and logout destination belong to Acme.
+
+## Show both actions
+
+Use regular links so prefetching cannot start a login before the user clicks.
+If discovery fails, show a generic retry page from your server error handler.
+Keep credentials and callback URLs out of error reports.
+
+```tsx title="app/page.tsx"
+export default function Home() {
+  return <main>
+    <h1>Acme</h1>
+    <a href="/api/auth/login">Log in</a>{" "}
+    <a href="/api/auth/signup">Sign up</a>
+  </main>;
+}
+```
+
+```ts title="app/api/auth/login/route.ts"
+import { namoid } from "@/lib/namoid";
+export const dynamic = "force-dynamic";
+export const GET = () => namoid.login();
+```
+
+```ts title="app/api/auth/signup/route.ts"
+import { namoid } from "@/lib/namoid";
+export const dynamic = "force-dynamic";
+export const GET = () => namoid.login({ extraParams: { screen_hint: "signup" } });
+```
+
+<Session />
+
+## Finish the callback
+
+The SDK checks the transaction, issuer when advertised, PKCE, signed ID token,
+nonce and UserInfo subject before calling `onSuccess`. Return the SDK response
+intact so its temporary cookies are cleared. A denial or invalid response gets
+a retry link without exposing the underlying error.
+
+```ts title="app/api/auth/callback/namoid/route.ts"
+import { namoid } from "@/lib/namoid";
+import { open } from "@/lib/session";
+
+export const GET = (req: Request) => namoid.callback(req, {
+  onSuccess: ({ identity, tokens }) => open(req, {
+    sub: identity.sub,
+    idToken: tokens.id_token!,
+    refreshToken: tokens.refresh_token,
+  }),
+  onError: () => new Response(
+    'Login cancelled or unsuccessful. <a href="/">Try again</a>',
+    { status: 400, headers: { "Content-Type": "text/html", "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer" } },
+  ),
+});
+```
+
+## Protect the dashboard and log out
+
+For a minimal example, serve the dashboard as a route handler. In a real app
+load only projects accessible to the verified `session.sub`. Check each API
+request independently.
+
+```ts title="app/dashboard/route.ts"
+import { read } from "@/lib/session";
+export const dynamic = "force-dynamic";
+export function GET(req: Request) {
+  const session = read(req);
+  if (!session) return Response.redirect(process.env.APP_URL!);
+  return new Response(
+    '<h1>Acme dashboard</h1><form action="/api/auth/logout" method="post"><button>Log out</button></form>',
+    { headers: { "Content-Type": "text/html", "Cache-Control": "no-store" } },
+  );
+}
+```
+
+```ts title="app/api/auth/logout/route.ts"
+import { namoid } from "@/lib/namoid";
+import { end, read } from "@/lib/session";
+
+export async function POST(req: Request) {
+  if (req.headers.get("origin") !== process.env.APP_URL) {
+    return new Response(null, { status: 403 });
+  }
+  const session = read(req);
+  const expired = end(req);
+  let result: Response;
+  try {
+    result = await namoid.logout({
+      refreshToken: session?.refreshToken,
+      idTokenHint: session?.idToken,
+    });
+  } catch {
+    result = new Response("Signed out of Acme. Hosted logout could not be confirmed.",
+      { status: 502 });
+  }
+  result.headers.append("Set-Cookie", expired);
+  return result;
+}
+```
+
+Run `pnpm dev` on port 3000. The sample expires locally without automatic
+renewal. See [Next.js SDK](/sdks/nextjs) for refresh rotation and configuration.
+
+<Check />

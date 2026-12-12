@@ -5,7 +5,9 @@ description: Monitor connector health and MCP sessions, then contain compromised
 
 # Agent Auth operations and revocation
 
-<span className="badge badge--warning">Request-only preview</span>
+import {Availability} from '@site/src/components/Guide';
+
+<Availability>Request-only preview</Availability>
 
 :::note Access required
 
@@ -19,7 +21,7 @@ Agent Auth exposes separate controls for user connections, gateway revisions, MC
 
 ## Monitor the runtime
 
-Use **Operations** to review invocation health and recent outcomes. Use **Sessions** to inspect active and historical MCP sessions, their bound gateway revision and connected account, expiry, last use, and revocation state.
+Review invocation health and recent outcomes in the operational views available to your instance. Use **Sessions** to inspect active and historical MCP sessions, their bound gateway revision and connected account, expiry, last use, and revocation state.
 
 Operational events should contain bounded metadata rather than provider content. Correlate by session ID, event ID, gateway revision, connection, tool name, timestamp, and denial reason. Do not place provider responses, message bodies, tokens, or tool arguments containing personal data in general-purpose logs.
 
@@ -52,7 +54,7 @@ For suspected misuse:
 7. Correct policy, scopes, connector configuration, or code before resuming.
 8. Publish a new gateway revision and require fresh user authorization when authority changed.
 
-Do not resume merely because the five-minute token expired. The underlying application secret, user connection, standing grant, or unsafe revision may still allow new sessions.
+Do not resume merely because a short-lived token expired. The underlying application secret, user connection, standing grant, or unsafe revision may still allow new sessions.
 
 ## Safe rollout
 

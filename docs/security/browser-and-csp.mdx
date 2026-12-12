@@ -7,6 +7,9 @@ Hosted Auth keeps credentials and authentication ceremonies outside your
 application's DOM, but the application still owns its callback, local session,
 dependencies, and browser security policy.
 
+Load the callback without third-party scripts that collect URLs. Clear the query
+string or redirect to a clean path after processing. See [the Acme browser example](/quickstarts/javascript).
+
 ## Prefer Hosted Auth
 
 Use hosted redirect or popup for passwords, OTPs, passkeys, external providers,

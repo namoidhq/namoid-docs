@@ -1,0 +1,80 @@
+---
+title: JavaScript quickstart
+description: Add Log in and Sign up to a browser app with the JavaScript SDK.
+---
+
+import Browser from './_browser.mdx';
+import Check from './_check.mdx';
+
+Use this guide for a browser-only Acme app. For durable sessions use a [backend](/get-started/choose-integration).
+
+## Install and register
+
+In a vanilla Vite project, install the SDK with `pnpm add @namoidhq/js@3.2.0`.
+Create a **Browser / SPA** application in [Test](/getting-started) with open signup.
+Register `http://localhost:5173` as the web origin, `http://localhost:5173/auth/callback`
+as the callback and `http://localhost:5173/` as the post-logout URL.
+Use only the public Client ID.
+
+<Browser />
+
+## Show the dashboard or a retry
+
+Place the following in `index.html`. Load the module once. The sample clears
+local state before attempting hosted logout. If that step fails, warn that
+the browser may still remember the account.
+
+```html title="index.html"
+<h1>Acme</h1>
+<p id="status" role="status"></p>
+<div id="actions" hidden>
+  <button id="login">Log in</button>
+  <button id="signup">Sign up</button>
+</div>
+<button id="logout" hidden>Log out</button>
+<script type="module" src="/src/main.js"></script>
+```
+
+```js title="src/main.js"
+import { start, finish } from "./auth.js";
+
+const actions = document.querySelector("#actions");
+const status = document.querySelector("#status");
+const logout = document.querySelector("#logout");
+
+function signedOut(message = "") {
+  status.textContent = message;
+  actions.hidden = false;
+  logout.hidden = true;
+  logout.onclick = null;
+}
+function retry() {
+  signedOut("Login cancelled or unsuccessful. Please try again.");
+}
+function begin(signup) {
+  actions.hidden = true;
+  start(signup).catch(retry);
+}
+document.querySelector("#login").onclick = () => begin(false);
+document.querySelector("#signup").onclick = () => begin(true);
+
+if (location.pathname === "/auth/callback") {
+  finish().then(session => {
+    status.textContent = "Dashboard · Welcome, " + (session.user.name || "Acme member");
+    logout.hidden = false;
+    logout.onclick = async () => {
+      signedOut();
+      try { await session.logout(); }
+      catch { signedOut("Signed out of Acme. Hosted logout failed."); }
+    };
+  }).catch(retry);
+} else {
+  signedOut();
+}
+```
+
+Run `pnpm dev` at the registered origin. This example only displays the user's
+identity. Enforce access to private data on the server. See the [JavaScript SDK](/sdks/javascript)
+for popup delivery and discovery.
+
+<Check />

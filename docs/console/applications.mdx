@@ -7,6 +7,9 @@ description: Configure OAuth applications, redirect URLs, origins, scopes, and c
 
 An application represents one deployable OAuth/OIDC client inside a NamoID instance. It owns a Client ID, application type, registered URLs, allowed scopes, status, and—when appropriate—a Client Secret.
 
+Acme's **Log in** and **Sign up** actions use the same application, Client ID and callback.
+Give that application the product name customers should see on the hosted page.
+
 Create separate applications when clients have different deployment boundaries or redirect URLs. This makes credential rotation, disabling, and incident response narrower.
 
 ## Choose an application type

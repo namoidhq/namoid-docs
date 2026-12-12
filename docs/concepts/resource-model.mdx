@@ -45,7 +45,7 @@ deployment stage; use the Test and Live Instances instead.
 
 ## Instance
 
-An Instance is the runtime trust boundary. It owns:
+An instance (also called an environment) separates Test and Live data. It owns:
 
 - applications and credentials;
 - enabled authentication methods;
@@ -72,7 +72,7 @@ cannot be used with a sibling application or another Instance.
 
 An end user belongs to exactly one Instance. The user may have credentials,
 provider identities, sessions, authentication factors, and application grants
-inside that Instance. Use the OIDC `sub` claim as the stable application key;
+inside that Instance. Use [the validated issuer and `sub`](/guides/application-data) as the stable identity key because
 email and phone values can change.
 
 ## Context checklist

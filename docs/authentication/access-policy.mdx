@@ -9,13 +9,17 @@ Open **Authentication → Access** to control who may create a new account in th
 
 Changing registration policy does not delete existing users. Existing users can continue to sign in unless their identity, session, application, or authentication method is separately restricted.
 
+Use the [login and signup guide](/guides/login-and-signup) to decide what Acme
+should display. Configure the [registration form](/guides/registration-fields)
+including the privacy URL before enabling signup or a waitlist.
+
 ## Access modes
 
 | Mode | New registration behavior |
 | --- | --- |
 | Open | Anyone who completes an enabled sign-up method may create an account |
 | Waitlist | Verified requests remain pending until approved |
-| Invite only | Only exact email addresses added under Users may register |
+| Invite only | Only approved email addresses or phone numbers may register |
 | Domain allowlist | Email addresses must belong to one of the configured domains |
 | Closed | No new accounts; existing users can still sign in |
 
@@ -26,10 +30,13 @@ Access policy is instance-scoped. A person allowed in Test is not automatically 
 After selecting **Invite only**:
 
 1. Open **Users** and select **Allow user**.
-2. Add the exact email address permitted to register.
-3. Share your normal Hosted Auth entry point with that person.
+2. Choose **Email** or **Phone numbers** and add the permitted identifier.
+3. For email, NamoID sends an invitation link. The Console also offers a copy action.
+   Keep the link private. For phone, share Acme's login page. The customer requests a
+   code when signing in with the allowed number.
 
-Adding an address grants permission to register; NamoID does not currently send an invitation email. A pending allowed address appears separately until the user completes sign-in. Removing it prevents a new registration but does not delete an already-created user.
+A pending invitation grants eligibility. The customer must still verify their
+identity. Removing an unused entry doesn't delete an existing account.
 
 ## Domain allowlist
 

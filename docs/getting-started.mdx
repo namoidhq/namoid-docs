@@ -1,138 +1,54 @@
 ---
-title: Getting started
-description: Add NamoID Hosted Auth to a browser application using OpenID Connect and PKCE.
+title: Add login and signup to your app
+sidebar_label: Quickstart
+description: Set up Acme in Test and choose a working login and signup guide for your framework.
 ---
 
-This guide uses `@namoidhq/js` 3.2.0 or later with a public application in a
-Test environment. React applications can use the higher-level
-[React SDK](/sdks/react) to complete and validate the same flow.
+import {AppPreview, Frameworks} from '@site/src/components/Guide';
 
-If your application has a backend or needs durable sessions, first read
-[Choose an integration](/get-started/choose-integration). A confidential
-backend-for-frontend is safer than holding durable tokens in a browser.
+Build the two actions in Acme's header. Both return customers to the same dashboard.
+Try either path in this illustration.
 
-## 1. Create a project and application
+<AppPreview />
 
-Sign in at [console.namoid.in](https://console.namoid.in/login), create a
-workspace and project, then select the Test environment.
+## 1. Set up Acme in Test
 
-Create a **Browser / SPA** application and register the exact callback URL your
-application will use, for example:
+1. Open the [Console](https://console.namoid.in/login), select or create a workspace
+   and project, and select **Test**. Use **Acme** as the example product name.
+2. In **Authentication → Methods**, enable email one-time codes. Under **Access**,
+   choose open registration for this walkthrough. Enable the sign-in and signup
+   pages. Supply a privacy URL and review [terms and profile settings](/guides/registration-fields).
+3. In **Experience → Branding**, preview Acme's name, colors and support details.
+   Google is optional. [Configure a provider](/guides/social-login) before showing it.
+4. Under **Applications**, create the client specified in your guide below and name it **Acme**.
+   Register its exact callback and logout destinations. Copy the Test Client ID.
+   Only confidential web clients need a server-held secret.
 
-```text
-http://localhost:5173/auth/callback
-```
+## 2. Choose your framework
 
-Also register the browser origin when the Console requests one. Copy the Test
-Client ID. A browser application must not have or use a Client Secret.
+<Frameworks />
 
-## 2. Configure sign-in
+If your frontend and API are separate, [choose where the session lives](/get-started/choose-integration)
+before creating the client. With restricted access, [adapt the actions](/guides/login-and-signup)
+instead of opening registration.
 
-In the same Test environment:
+## 3. Check what happens
 
-1. Enable at least one supported sign-in method.
-2. Choose whether sign-up or waitlist entry is available.
-3. Add managed Test users if you want to test email OTP without sending email.
-4. Open Hosted Auth once from the Console to verify the branding and access mode.
-
-## 3. Install the SDK
-
-```bash
-pnpm add @namoidhq/js
-```
-
-```ts
-import { createNamoIDClient } from "@namoidhq/js";
-
-export const namoid = createNamoIDClient({
-  clientId: "namoid_client_test_…",
-});
-```
-
-The Client ID lets the SDK resolve the correct application, issuer, and Hosted
-Auth domain. Do not configure an issuer, application ID, or global Hosted Auth
-URL manually.
-
-## 4. Start sign-in
-
-Start the flow from a direct user action and keep the one-time transaction only
-until the callback:
-
-```ts
-const started = await namoid.hostedAuth.start({
-  redirectUri: "http://localhost:5173/auth/callback",
-});
-
-sessionStorage.setItem(
-  "namoid_transaction",
-  JSON.stringify(started.transaction),
-);
-
-window.location.assign(started.authorizationUrl);
-```
-
-The SDK creates `state`, `nonce`, and an S256 PKCE verifier and discovers the
-environment's standard authorization endpoint.
-
-## 5. Complete the callback
-
-On the registered callback route, verify the returned state before exchanging
-the single-use authorization code:
-
-```ts
-const callback = new URL(window.location.href);
-const raw = sessionStorage.getItem("namoid_transaction");
-const transaction = raw ? JSON.parse(raw) : null;
-
-if (!transaction || callback.searchParams.get("state") !== transaction.state) {
-  throw new Error("Invalid authorization state");
-}
-
-const code = callback.searchParams.get("code");
-if (!code) throw new Error("Authorization code is missing");
-
-const tokens = await namoid.hostedAuth.exchangeCode({
-  code,
-  redirectUri: transaction.redirectUri,
-  codeVerifier: transaction.codeVerifier,
-});
-
-const identity = await namoid.hostedAuth.userInfo(tokens.access_token);
-sessionStorage.removeItem("namoid_transaction");
-```
-
-For production browser applications, prefer `@namoidhq/react`, which also
-validates the response issuer, signed ID token, nonce, and UserInfo subject.
-Do not persist bearer or refresh tokens in browser storage. Use a confidential
-backend-for-frontend when the application needs a durable session.
-
-## 6. Test and move to Live
-
-Confirm sign-in, callback validation, application session creation, refresh,
-and logout in Test. Then create or configure the corresponding Live
-application with its production callback URL and Live credentials.
-
-Never reuse a Test Client ID in Live.
+- Choose **Sign up** with a fresh address you control. Complete verification and any
+  required fields. Check for one Acme user under **Users** and a signed-in dashboard.
+- Log out. Choose **Log in** with the same identity. Confirm the same projects load.
+  A [managed Test user](/guides/test-users) can also exercise returning login without sending email.
+- Cancel or deny access. Acme should stay signed out and offer a retry.
+- Before launch, configure [Live separately](/concepts/test-and-live) and run the
+  [production checklist](/guides/production-checklist).
 
 ## Runnable examples
 
-The [NamoID examples](https://examples.namoid.in/) use the same SDK and OIDC
-contract documented here:
+The [NamoID examples](https://examples.namoid.in/) demonstrate different session
+architectures. Some start with a single sign-in action. Use the guides above for
+the two-button pattern.
 
 - [React SPA](https://github.com/namoidhq/namoid-examples/tree/main/hosted-auth/react-spa)
-  for a popup-first public client with redirect fallback.
 - [Next.js](https://github.com/namoidhq/namoid-examples/tree/main/hosted-auth/nextjs)
-  for a confidential backend-for-frontend.
 - [Express and React](https://github.com/namoidhq/namoid-examples/tree/main/hosted-auth/express-react)
-  for a separate frontend and API server.
 - [Next.js and Supabase](https://github.com/namoidhq/namoid-examples/tree/main/hosted-auth/nextjs-supabase)
-  for NamoID authentication with application data in Supabase.
-
-## Next steps
-
-- [Test and Live Instances](/concepts/test-and-live)
-- [React SDK](/sdks/react)
-- [Next.js SDK](/sdks/nextjs)
-- [Login delivery modes](/guides/login-delivery-modes)
-- [Production launch checklist](/guides/production-checklist)
-- [Authentication API](/api/auth)

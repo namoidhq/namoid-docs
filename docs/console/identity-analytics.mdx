@@ -5,7 +5,7 @@ description: Read privacy-safe, instance-scoped authentication metrics without e
 
 # Identity Analytics in Console
 
-Open **Analytics** inside an Instance to understand authentication volume,
+Where available, open **Analytics** inside an instance to understand authentication volume,
 outcomes, methods, MFA, and coarse security signals. Active workspace members
 can read aggregates. The page does not provide individual-user drill-down.
 
@@ -26,8 +26,7 @@ result is suppressed or its requested history is incomplete; it does not mean
 zero. Breakdown cells representing fewer than five subjects are suppressed.
 
 The coverage notice reports when each metric became complete and when the
-projection last processed source events. Normal processing can lag by up to a
-minute. Authentication remains available when analytics is delayed or
+projection last processed source events. Processing can lag behind new events. Authentication remains available when analytics is delayed or
 unavailable.
 
 Use the linked, filtered **Audit log** to investigate a specific operational
@@ -37,8 +36,8 @@ interchangeable.
 
 ## Retention
 
-Minimized event facts and subject-day records are retained for 90 days.
-Anonymous hourly and daily aggregates are retained for 13 months. Deleting a
+Default retention is 90 days for minimized event facts and subject-day records
+and about 13 months for anonymous hourly and daily aggregates. Check the coverage notice. Deleting a
 user removes subject-linked analytics facts while retaining non-identifying
 aggregates.
 

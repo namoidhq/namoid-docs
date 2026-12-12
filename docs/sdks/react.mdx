@@ -3,14 +3,18 @@ title: React SDK
 description: Add validated NamoID Hosted Auth redirects, popup buttons, and sign-in modals to React.
 ---
 
-`@namoidhq/react` wraps the JavaScript SDK with a provider, hooks, validated
-callback helpers, and Hosted Auth components. This guide requires
-`@namoidhq/react` 4.0.0 or later and `@namoidhq/js` 3.2.0 or later.
+Use the [React quickstart](/quickstarts/react) for **Log in** and **Sign up**
+with two app-branded buttons. The adapter's `HostedAuthButton` accepts custom
+text but doesn't expose `extraParams`. Changing the label alone won't request
+signup. The quickstart therefore uses the underlying JavaScript SDK for both
+actions and owns its transaction from start to finish.
+
+This reference covers `@namoidhq/react` 4.0.0 with `@namoidhq/js` 3.2.0.
 
 ## Install
 
 ```bash
-pnpm add @namoidhq/react @namoidhq/js
+pnpm add @namoidhq/react@4.0.0 @namoidhq/js@3.2.0
 ```
 
 ## Add the provider
@@ -35,37 +39,30 @@ branded Hosted Auth pages. Never place a Client Secret in a React bundle.
 ```tsx
 import { SignIn } from "@namoidhq/react";
 
-<SignIn redirectUri="https://app.example.com/auth/callback" />
+<SignIn title="Log in to Acme" buttonLabel="Log in"
+  redirectUri="https://app.example.com/auth/callback" />
 ```
 
 The component reads public application configuration, creates a state, nonce,
 and PKCE transaction, then opens Hosted Auth. Use `HostedAuthButton` for a
 minimal button with your own surrounding layout.
 
-Complete the callback with the same provider client:
+For redirects started by these components, call `completeHostedAuthRedirect(client)`
+once from the callback route with the same provider client. It validates state,
+the advertised response issuer, signed ID token, nonce and UserInfo subject.
+Avoid duplicate exchanges from repeated React effects. On failure, return to a
+signed-out screen and start a fresh attempt. Don't pass a transaction saved by
+your own code to this helper.
 
-```tsx
-import { completeHostedAuthRedirect, useNamoID } from "@namoidhq/react";
-import { useEffect } from "react";
+## Popup result
 
-export function AuthCallback() {
-  const namoid = useNamoID();
-
-  useEffect(() => {
-    void completeHostedAuthRedirect(namoid).then(({ identity }) => {
-      console.log(identity.sub);
-    });
-  }, [namoid]);
-
-  return <p>Completing sign-in…</p>;
-}
-```
-
-The helper validates state, authorization-response issuer, the signed ID token,
-nonce, and the UserInfo subject before returning tokens and identity.
+For a successful `client.hostedAuth.popup()` result, call
+`completeHostedAuthPopup(client, result)`. The button below performs this step
+for you. Use the resulting identity in your own application state.
 
 ## Popup button
 
+The following fragments use your React state setters `setUser` and `setNotice`.
 Register a same-origin popup callback and render
 `relayHostedAuthPopupCallback()` from `@namoidhq/js` on that route. Then use:
 
@@ -74,10 +71,10 @@ import { HostedAuthPopupButton } from "@namoidhq/react";
 
 <HostedAuthPopupButton
   redirectUri={`${window.location.origin}/auth/namoid/popup`}
-  onSuccess={({ identity }) => console.log(identity.sub)}
-  onError={(error) => console.error(error)}
+  onSuccess={({ identity }) => setUser(identity)}
+  onError={() => setNotice("Please try again.")}
 >
-  Sign in
+  Log in
 </HostedAuthPopupButton>
 ```
 
@@ -94,8 +91,9 @@ password, and passkey ceremonies.
 import { NamoIDSignIn } from "@namoidhq/react";
 
 <NamoIDSignIn
+  title="Log in to Acme"
   redirectUri={`${window.location.origin}/auth/namoid/popup`}
-  onComplete={({ identity }) => console.log(identity.sub)}
+  onComplete={({ identity }) => setUser(identity)}
   appearance={{ accent: "#0d684f", radius: 16 }}
 />
 ```
@@ -103,15 +101,23 @@ import { NamoIDSignIn } from "@namoidhq/react";
 For an accessible dialog controlled by your application:
 
 ```tsx
-const [open, setOpen] = useState(false);
+import { useState } from "react";
+import { NamoIDSignInModal } from "@namoidhq/react";
+import type { NamoIDUserInfo } from "@namoidhq/js";
 
-<button onClick={() => setOpen(true)}>Sign in</button>
-<NamoIDSignInModal
-  open={open}
-  onOpenChange={setOpen}
-  redirectUri={`${window.location.origin}/auth/namoid/popup`}
-  onComplete={() => setOpen(false)}
-/>
+function Login({ setUser }: { setUser: (user: NamoIDUserInfo) => void }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button onClick={() => setOpen(true)}>Log in</button>
+    <NamoIDSignInModal
+      title="Log in to Acme"
+      open={open}
+      onOpenChange={setOpen}
+      redirectUri={window.location.origin + "/auth/namoid/popup"}
+      onComplete={({ identity }) => { setUser(identity); setOpen(false); }}
+    />
+  </>;
+}
 ```
 
 Use `useNamoIDSignIn()` for custom markup while retaining the same popup and
@@ -127,9 +133,11 @@ loads NamoID-managed Cloudflare Turnstile configuration and obtains fresh
 challenge tokens; customers do not configure the site key or action names.
 
 ```tsx
+import { NamoIDNativeEmailOtpSignIn } from "@namoidhq/react";
+
 <NamoIDNativeEmailOtpSignIn
   redirectUri={`${window.location.origin}/auth/namoid/popup`}
-  onComplete={({ identity }) => console.log(identity.sub)}
+  onComplete={({ identity }) => setUser(identity)}
 />
 ```
 

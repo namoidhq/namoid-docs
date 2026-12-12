@@ -1,0 +1,26 @@
+---
+title: Registration fields
+description: Decide what Acme collects during signup and what belongs in product onboarding.
+---
+
+Acme needs a display name for comments. It can ask for a name during registration
+and leave project preferences for its own onboarding screen.
+
+1. Select the Test instance and open **Authentication → Access → Registration form**.
+2. Review full name and open **Advanced access rules** for phone or date of birth when available.
+   Collect only what the product needs. For custom fields, check both collection
+   during signup and whether a value is mandatory.
+3. Supply a privacy URL before enabling signup or a waitlist. Add a terms URL when requiring acceptance.
+   Resolve the Console's readiness warnings before opening registration.
+4. Start **Sign up** from Acme with a new identity. Check that missing required
+   values block completion and that optional fields can be skipped.
+
+Hosted Auth can ask for missing details after verification. A separate form might
+never appear for a returning user. Test both a fresh address and an existing account
+after a change. Do not rely on new custom fields being collected retroactively.
+
+Only use claims returned for the granted scopes. Store Acme-specific preferences
+in [Acme's database](/guides/application-data). A field entered by a customer must
+never grant a privileged role.
+
+See [registration access](/authentication/access-policy) and [branding](/console/branding-and-email).

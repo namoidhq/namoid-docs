@@ -5,15 +5,14 @@ description: Definitions, exclusions, privacy boundaries, retention, and histori
 
 # Identity Analytics metrics
 
-NamoID Identity Analytics measures identity ceremonies, not activity inside
-your product. Do not treat **Authenticated users** as product MAU or
+Identity Analytics measures authentication. Acme tracks its own project activity separately. Do not treat **Authenticated users** as product MAU or
 authentication return activity as product retention.
 
 | Metric | Counting rule |
 | --- | --- |
 | Sign-ups | Customer Identity accounts created. |
 | Verified sign-ups | New accounts that complete required identifier verification. |
-| Successful sign-ins | New application sessions issued. Refreshes do not increment this metric. |
+| Successful sign-ins | New sessions issued by NamoID for the application. Refreshes do not increment this metric. |
 | Journey success rate | Successful terminal journeys divided by valid journeys started. |
 | Failed attempts | Failed credential or challenge submissions. Retries remain attempts within one journey. |
 | Authenticated users | Exact distinct users with session issuance or refresh in the supported fact window. |
@@ -25,6 +24,8 @@ authentication return activity as product retention.
 One journey has at most one terminal outcome. Switching from OTP to password,
 passkey, or another enabled method keeps the same journey. Cancellation,
 denial, expiration, and successful application-session issuance are terminal.
+
+These counts cannot tell you whether Acme finished creating its local session or a customer opened a project.
 
 ## Privacy boundary
 
@@ -57,8 +58,7 @@ facts expire without preserving per-journey timing indefinitely.
 ## Test and Live
 
 Test and Live have different Instance IDs and separate projections. Test data
-never rolls into Live. Live capture and display require explicit rollout
-enablement; selecting a Live Instance never silently falls back to Test.
+never rolls into Live. Check capture, dashboard availability and coverage in each instance independently.
 
 ## Three different data systems
 
